@@ -2,12 +2,12 @@
 # Model-check Luma's scene dispatch with TLC. Exit 0 only when every expectation below holds.
 set -euo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
-jar=${TLA2TOOLS_JAR:-$HOME/.cache/tla/tla2tools-1.8.0.jar}
+jar=${TLA2TOOLS_JAR:-$HOME/.cache/tla/tla2tools-1.7.4.jar}
 [[ $jar = /* ]] || jar="$PWD/$jar"
-sum=fdffef247f563ef6edbfd44958d2a82db79e7564e07cb673262d896353fa6713
+sum=936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88
 if [ ! -f "$jar" ]; then
   mkdir -p "$(dirname "$jar")"
-  curl -sSfL -o "$jar" https://github.com/tlaplus/tlaplus/releases/download/v1.8.0/tla2tools.jar
+  curl -sSfL -o "$jar" https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar
 fi
 echo "$sum  $jar" | sha256sum -c --quiet -
 work=$(mktemp -d)

@@ -16,7 +16,7 @@ bash .agents/skills/verify-scene-dispatch/scripts/units.sh
 bash .agents/skills/verify-scene-dispatch/scripts/check.sh
 ```
 
-`units.sh` runs `HouseScenesTest` and `CapabilitiesTest` with plain `javac`. `check.sh` runs TLC 1.8.0 on [model/SceneDispatch.tla](model/SceneDispatch.tla). It downloads `tla2tools.jar` to `~/.cache/tla/` once and refuses a jar with another SHA-256. Set `TLA2TOOLS_JAR` to use another copy of the same file. The check takes about a minute. The `scene-checks` workflow runs both on every PR.
+`units.sh` runs `HouseScenesTest` and `CapabilitiesTest` with plain `javac`. `check.sh` runs TLC 1.7.4, the latest stable release, on [model/SceneDispatch.tla](model/SceneDispatch.tla). It downloads `tla2tools.jar` to `~/.cache/tla/` once and refuses a jar with another SHA-256. Set `TLA2TOOLS_JAR` to use another copy of the same file. Do not pin a prerelease: upstream re-uploads them under the same tag. The check takes about a minute. The `scene-checks` workflow runs both on every PR.
 
 ## What it proves
 
