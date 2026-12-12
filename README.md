@@ -98,6 +98,9 @@ for JDK 17 in `$LUMA_JDK`. It creates a signing key in `.signing/` the first tim
 to update Luma with a build signed by another key (`LUMA_KEYSTORE` chooses a different one). The APK in Releases is
 signed with the project's release key, so switching between it and your own build means uninstalling first.
 
+For the 1st-gen Fire TV Stick 4K (Fire OS 6, Android 7.1.2), run `LUMA_TARGET=fireos6 ./build.sh`. It builds
+`dist/luma-tv-fireos6.apk` from the same source, and `adb install -r` puts it on the stick.
+
 ## Make Luma your home screen
 
 ```bash
