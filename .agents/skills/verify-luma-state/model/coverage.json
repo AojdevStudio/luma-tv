@@ -2,7 +2,7 @@
   "schema_version": 1,
   "source": "luma.sh",
   "source_sha256": "c4dea7e06b55ac95194da9aee4389015e61579ca192ed2eb83ddcdaaecb1e859",
-  "sync_commit": "28b72b603b6066e176ec9abdbda3536fa24fbdcc",
+  "sync_commit": "c37c97e7f8c9e8044b9b8cb2ed26aaf347b12aad",
   "instrumentation": "Unchanged luma.sh copied into a private fixture. A Bash wrapper loads the observer and sources luma.sh with its own path as $0 and the normal arguments. DEBUG and EXIT traps record the actual source. No journal function or shell branch is mocked. Only the adb executable is replaced.",
   "source_spans": {
     "tv_transport": [
