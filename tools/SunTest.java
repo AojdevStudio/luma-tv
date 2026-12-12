@@ -74,6 +74,21 @@ public final class SunTest {
         long early=local("Europe/Oslo","2026-06-21T02:00");
         expect(!oslo.isDay(early)&&oslo.nextChange(early)==summer[0]&&oslo.isDay(solstice)&&oslo.nextChange(solstice)==summer[1],"Oslo is night before sunrise and day before sunset, and each next change is that event");
 
+        // Sun avoids java.time so it runs on Android 7. Its date math must still match java.time in every zone.
+        Random random=new Random(25);int dates=0;
+        for(String id:TimeZone.getAvailableIDs()){
+            TimeZone tz=TimeZone.getTimeZone(id);ZoneId z=tz.toZoneId();
+            for(long epochDay=LocalDate.of(2024,1,1).toEpochDay();epochDay<=LocalDate.of(2030,12,31).toEpochDay();epochDay++){
+                LocalDate date=LocalDate.ofEpochDay(epochDay);
+                if(Sun.atLocal(tz,epochDay,0)!=date.atStartOfDay(z).toInstant().toEpochMilli()
+                    ||Sun.atLocal(tz,epochDay,12*3600000L)!=date.atTime(12,0).atZone(z).toInstant().toEpochMilli())throw new AssertionError(id+" "+date+": local time differs from java.time");
+                long now=epochDay*86400000L+(long)(random.nextDouble()*86400000L);
+                if(Sun.localDay(tz,now)!=Instant.ofEpochMilli(now).atZone(z).toLocalDate().toEpochDay())throw new AssertionError(id+" at "+Instant.ofEpochMilli(now)+": local date differs from java.time");
+                dates++;
+            }
+        }
+        expect(dates>500*2500,"Sun's local dates, midnights, and noons match java.time in every zone from 2024 to 2030 ("+dates+" dates)");
+
         long start=at("2026-01-01T00:00:00Z");int checked=0;
         for(Map.Entry<String,double[]> zone:zones.entrySet()){
             Sun s=sun(zones,zone.getKey());

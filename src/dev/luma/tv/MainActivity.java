@@ -82,7 +82,7 @@ public final class MainActivity extends Activity {
     private final Runnable clockTick = new Runnable() {
         public void run() {
             if (!started) return;
-            if (clock != null) clock.setText(new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date()));
+            if (clock != null) clock.setText(TwelveHour.clock(new Date()));
             handler.postDelayed(this, 15000);
         }
     };
@@ -171,7 +171,7 @@ public final class MainActivity extends Activity {
         if(page.equals("home"))showPage("home",started);
     }
     private int px(float value) { return Math.round(value * unit); }
-    private boolean motion() { return prefs.getBoolean("motion", true) && ValueAnimator.areAnimatorsEnabled(); }
+    private boolean motion() { return prefs.getBoolean("motion", true) && (Build.VERSION.SDK_INT >= 26 ? ValueAnimator.areAnimatorsEnabled() : Settings.Global.getFloat(getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0); }
     private void sound() { if (prefs.getBoolean("sound", true)) sonic.open(); }
     private void navigationSound(int index) { if(prefs.getBoolean("sound",true))sonic.step((index%6)/5f,lastDirectionX+lastDirectionY); }
     private TextView text(String value, float size, int color, String family) {
@@ -296,8 +296,8 @@ public final class MainActivity extends Activity {
         bar.setPadding(px(4),px(2),px(4),px(2)); bar.setBackground(shape(0x1FFFFFFF,22));
         root.addView(bar, pos(-2, 40, 0, 26));
         bar.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob) -> { if(r-l!=or-ol) bar.post(()->{ bar.setTranslationX((getResources().getDisplayMetrics().widthPixels-bar.getWidth())/2f); moveTabIndicator(false); }); });
-        clock = text("", 18, 0xF2FFFFFF, "sans-serif-medium"); clock.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL); clock.setLetterSpacing(.01f);
-        root.addView(clock, pos(130, 36, 782, 28));
+        clock = text("", 18, 0xF2FFFFFF, "sans-serif-medium"); clock.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL); clock.setLetterSpacing(.01f); clock.setSingleLine(true);
+        root.addView(clock, pos(150, 36, 762, 28));
         paintChrome();
         setContentView(root);
         showPage("home", false);
@@ -1332,7 +1332,7 @@ public final class MainActivity extends Activity {
             healthReads.execute(()->{HealthSnapshot snapshot=HealthReader.read(app);handler.post(()->{if(health.accept(request,snapshot)&&section==CapabilityPanel.Section.HEALTH)drawHealth();});});
         }
         void drawHealth(){
-            HealthSnapshot snapshot=health.shown();SimpleDateFormat time=new SimpleDateFormat("HH:mm:ss",Locale.getDefault());
+            HealthSnapshot snapshot=health.shown();
             for(int i=0;i<rows.size();i++){
                 String state=snapshot==null?"Measuring":health.stale()?"Stale":CapabilityPanel.status(snapshot.readings.get(i).status);
                 String label=HealthSnapshot.Metric.values()[i].label+"   "+state;
@@ -1342,7 +1342,7 @@ public final class MainActivity extends Activity {
             if(snapshot==null)pane(selectedMetric.label,"Waiting for Android's measurement.","Measuring…");
             else{
                 HealthSnapshot.Reading reading=snapshot.readings.get(selectedMetric.ordinal());
-                String[] detail=CapabilityPanel.row(reading,time.format(new Date(reading.at)),health.stale());
+                String[] detail=CapabilityPanel.row(reading,TwelveHour.stamp(new Date(reading.at)),health.stale());
                 pane(detail[0],detail[1],health.stale()?"Refreshing. These values are stale.":"");
             }
             buttons("Refresh",this::measure,"Back",()->chosenRow.requestFocus());
@@ -1709,7 +1709,7 @@ public final class MainActivity extends Activity {
                 if(!getHolder().getSurface().isValid())return;
                 Canvas c=null;
                 try {
-                    c=getHolder().lockHardwareCanvas();if(c==null)return;
+                    c=Build.VERSION.SDK_INT>=26?getHolder().lockHardwareCanvas():getHolder().lockCanvas();if(c==null)return;
                     c.drawColor(foreground && scene!=null?Color.TRANSPARENT:base(requestedStyle),PorterDuff.Mode.SRC);
                     if(!foreground)c.translate(cloudX,cloudY);
                     bounds.set(0,0,c.getWidth(),getResources().getDisplayMetrics().heightPixels+px(60));

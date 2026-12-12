@@ -40,10 +40,15 @@ case "$ACTION" in
 build)
     bash build.sh ;;
 install)
+    case "${LUMA_TARGET:-default}" in
+        default) APK="dist/luma-tv.apk" ;;
+        fireos6) APK="dist/luma-tv-fireos6.apk" ;;
+        *) die "unknown LUMA_TARGET '$LUMA_TARGET'. Use default or fireos6." ;;
+    esac
     pick_device
-    [ -f dist/luma-tv.apk ] || bash build.sh
+    [ -f "$APK" ] || bash build.sh
     remember_home "$(state_file)"
-    adb -s "$DEVICE" install --no-incremental -r dist/luma-tv.apk ;;
+    adb -s "$DEVICE" install --no-incremental -r "$APK" ;;
 home)
     pick_device
     installed dev.luma.tv || die "Luma is not installed yet: ./luma.sh install"

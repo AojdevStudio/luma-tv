@@ -2,6 +2,7 @@ package dev.luma.tv;
 
 import android.content.Context;
 import android.graphics.*;
+import android.os.Build;
 import android.view.View;
 
 final class Glyph extends View {
@@ -58,7 +59,7 @@ final class Glyph extends View {
             case "moon":moon(c,cx,cy,u,1);break;
             case "partly":case "partly-night":{
                 cloudPath(cx+1.6f*u,cy+3.2f*u,u*.82f);
-                c.save();c.clipOutPath(cloud);
+                c.save();if(Build.VERSION.SDK_INT>=26)c.clipOutPath(cloud);else c.clipPath(cloud,Region.Op.DIFFERENCE);
                 if(kind.equals("partly"))sun(c,cx-3.6f*u,cy-3.4f*u,u,.72f);else moon(c,cx-3.4f*u,cy-3.6f*u,u,.62f);
                 c.restore();c.drawPath(cloud,paint);break;}
             case "cloud":cloudPath(cx,cy+1*u,u);c.drawPath(cloud,paint);break;
