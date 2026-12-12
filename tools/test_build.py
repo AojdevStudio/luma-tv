@@ -25,15 +25,16 @@ def scratch_copy(work):
 
 
 def newer_api_calls(apk, max_api):
-    """Framework classes, methods, and fields above max_api that the dex reaches from a method that never reads
-    Build.VERSION.SDK_INT. Inherited members resolve through api-versions.xml and the app's own superclasses."""
+    """Framework classes, methods, and fields above max_api that the dex reaches outside a Build.VERSION.SDK_INT
+    guard branch. Inherited members resolve through api-versions.xml and the app's own superclasses."""
     api = {}
     for cls in ET.parse(SDK / "platforms/android-34/data/api-versions.xml").getroot().iter("class"):
         added = int(cls.get("since", "1"))
         api[cls.get("name")] = (added, {m.get("name"): int(m.get("since", added)) for m in cls if m.tag in ("method", "field")},
                                 [e.get("name") for e in cls if e.tag in ("extends", "implements")])
     dump = subprocess.run([BT / "dexdump", "-d", apk], capture_output=True, text=True, check=True).stdout
-    supers, refs, guarded, owner, method = {}, [], set(), None, None
+    supers, refs, owner, method = {}, [], None, None
+    sdk_regs, consts, guards = set(), {}, []
     for line in dump.splitlines():
         if m := re.match(r"\s*Class descriptor\s*: 'L(.+);'", line):
             owner = m.group(1)
@@ -42,10 +43,28 @@ def newer_api_calls(apk, max_api):
             supers[owner].append(m.group(1))
         elif m := re.match(r"\s*name\s*: '(.+)'", line):
             method = owner + "." + m.group(1)
-        if "Landroid/os/Build$VERSION;.SDK_INT" in line:
-            guarded.add(method)
-        refs += [(method, r[1], r[2] + (r[3] if r[3].startswith("(") else "")) for r in re.finditer(r"L([\w/$]+);\.([\w<>$]+):(\S+)", line)]
-        refs += [(method, r[1], None) for r in re.finditer(r"(?:new-instance|const-class|check-cast|instance-of)\s.*?, L([\w/$]+);", line)]
+            sdk_regs, consts, guards = set(), {}, []
+        pc_match = re.search(r"\|([0-9a-f]+):\s+(.+)", line)
+        pc = int(pc_match.group(1), 16) if pc_match else None
+        if pc is not None:
+            guards = [(end, floor) for end, floor in guards if pc < end]
+            ins = pc_match.group(2)
+            if m := re.match(r"sget\s+(v\d+),\s+Landroid/os/Build\$VERSION;\.SDK_INT:I", ins):
+                sdk_regs.add(m.group(1))
+                consts.pop(m.group(1), None)
+            elif m := re.match(r"const(?:/\d+)?\s+(v\d+),\s+#int\s+(\d+)", ins):
+                consts[m.group(1)] = int(m.group(2))
+                sdk_regs.discard(m.group(1))
+            elif m := re.match(r"if-(lt|le)\s+(v\d+),\s+(v\d+),\s+([0-9a-f]+)", ins):
+                op, lhs, rhs, target = m.group(1), m.group(2), m.group(3), int(m.group(4), 16)
+                if lhs in sdk_regs and rhs in consts and target > pc:
+                    guards.append((target, consts[rhs] + (1 if op == "le" else 0)))
+            elif m := re.match(r"(?:move|const|iget|sget|aget|new-|array-length|add-|sub-|mul-|div-|rem-|and-|or-|xor-|shl-|shr-|ushr-|neg-|not-|int-to-)\S*\s+(v\d+)", ins):
+                sdk_regs.discard(m.group(1))
+                consts.pop(m.group(1), None)
+        floor = max((g for _, g in guards), default=0)
+        refs += [(method, floor, r[1], r[2] + (r[3] if r[3].startswith("(") else "")) for r in re.finditer(r"L([\w/$]+);\.([\w<>$]+):(\S+)", line)]
+        refs += [(method, floor, r[1], None) for r in re.finditer(r"(?:new-instance|const-class|check-cast|instance-of)\s.*?, L([\w/$]+);", line)]
 
     def since(cls, member, seen):
         if cls in seen:
@@ -57,9 +76,9 @@ def newer_api_calls(apk, max_api):
         return next((level for parent in parents if (level := since(parent, member, seen))), 0)
 
     found = set()
-    for method, cls, member in refs:
+    for method, floor, cls, member in refs:
         level = max(api[cls][0] if cls in api else 0, since(cls, member, set()) if member else 0)
-        if level > max_api and method not in guarded:
+        if level > max_api and floor < level:
             found.add(f"{method} uses {cls}.{member or ''} (API {level})")
     return sorted(found)
 

@@ -21,6 +21,7 @@ assert args[:2] == ["-s", "test-tv"], args
 command = args[2:]
 if command[:1] == ["install"]:
     device["installed"] = True
+    device["installed_apk"] = command[-1]
     device["home"] = ("com.google.android.tvlauncher/.MainActivity"
                       if device.get("prefer_stock") and device.get("stock_enabled")
                       else "android/com.android.internal.app.ResolverActivity")
@@ -83,9 +84,10 @@ class LauncherRestoreTest(unittest.TestCase):
                     "LUMA_TEST_DEVICE": str(self.device_file)}
         self.journal = self.root / ".local/home-testtv.txt"
 
-    def run_action(self, action):
+    def run_action(self, action, extra_env=None):
+        env = self.env if extra_env is None else {**self.env, **extra_env}
         result = subprocess.run(["bash", "luma.sh", "-s", "test-tv", action],
-                                cwd=self.root, env=self.env, capture_output=True, text=True, timeout=10)
+                                cwd=self.root, env=env, capture_output=True, text=True, timeout=10)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_install_home_and_restore_preserve_original_launcher(self):
@@ -179,6 +181,28 @@ class LauncherRestoreTest(unittest.TestCase):
         self.device_file.write_text(json.dumps({"home": "", "installed": False}))
         result = subprocess.run(["bash", "luma.sh", "-s", "test-tv", "install"],
                                 cwd=self.root, env=self.env, capture_output=True, text=True, timeout=10)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(json.loads(self.device_file.read_text())["installed"])
+        self.assertFalse(self.journal.exists())
+
+    def test_fireos6_install_selects_fireos6_apk_and_preserves_original_launcher(self):
+        (self.root / "dist/luma-tv-fireos6.apk").touch()
+        fire = {"LUMA_TARGET": "fireos6"}
+        self.run_action("install", fire)
+        device = json.loads(self.device_file.read_text())
+        self.assertEqual(device["installed_apk"], "dist/luma-tv-fireos6.apk")
+        self.assertEqual(self.journal.read_text(), "original=" + self.original + "\n")
+        self.run_action("home", fire)
+        self.assertEqual(json.loads(self.device_file.read_text())["home"], "dev.luma.tv/.MainActivity")
+        self.run_action("restore", fire)
+        device = json.loads(self.device_file.read_text())
+        self.assertEqual(device["home"], self.original)
+        self.assertFalse(self.journal.exists())
+
+    def test_unknown_target_stops_install_before_adb(self):
+        result = subprocess.run(["bash", "luma.sh", "-s", "test-tv", "install"],
+                                cwd=self.root, env={**self.env, "LUMA_TARGET": "bogus"},
+                                capture_output=True, text=True, timeout=10)
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse(json.loads(self.device_file.read_text())["installed"])
         self.assertFalse(self.journal.exists())
