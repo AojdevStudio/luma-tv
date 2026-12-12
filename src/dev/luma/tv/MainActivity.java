@@ -171,7 +171,7 @@ public final class MainActivity extends Activity {
         if(page.equals("home"))showPage("home",started);
     }
     private int px(float value) { return Math.round(value * unit); }
-    private boolean motion() { return prefs.getBoolean("motion", true) && ValueAnimator.areAnimatorsEnabled(); }
+    private boolean motion() { return prefs.getBoolean("motion", true) && (Build.VERSION.SDK_INT >= 26 ? ValueAnimator.areAnimatorsEnabled() : Settings.Global.getFloat(getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0); }
     private void sound() { if (prefs.getBoolean("sound", true)) sonic.open(); }
     private void navigationSound(int index) { if(prefs.getBoolean("sound",true))sonic.step((index%6)/5f,lastDirectionX+lastDirectionY); }
     private TextView text(String value, float size, int color, String family) {
@@ -1709,7 +1709,7 @@ public final class MainActivity extends Activity {
                 if(!getHolder().getSurface().isValid())return;
                 Canvas c=null;
                 try {
-                    c=getHolder().lockHardwareCanvas();if(c==null)return;
+                    c=Build.VERSION.SDK_INT>=26?getHolder().lockHardwareCanvas():getHolder().lockCanvas();if(c==null)return;
                     c.drawColor(foreground && scene!=null?Color.TRANSPARENT:base(requestedStyle),PorterDuff.Mode.SRC);
                     if(!foreground)c.translate(cloudX,cloudY);
                     bounds.set(0,0,c.getWidth(),getResources().getDisplayMetrics().heightPixels+px(60));
