@@ -131,7 +131,7 @@ the couch.
 
 ## Make it yours
 
-- **Greeting.** Home says "Hello". Settings → *Your name* makes it "Hello, Alex"; the name stays on the TV. To
+- **Greeting.** Home greets a random family member each day (Alex, Ashley, Mary, Ossie, or Baby A). Settings → *Your name* pins one name on this TV. To
   build a different default greeting: `LUMA_GREETING="Hi there" ./luma.sh install`, or put the line in
   `.local/greeting.txt` (ignored by git).
 - **Favourites.** Hold OK on an app → *Show on Home*, *Move left* / *right*, *Move to first position* or *Hide from Home*. The first-run order is in `FIRST` in

@@ -83,6 +83,7 @@ public final class MainActivity extends Activity {
         public void run() {
             if (!started) return;
             if (clock != null) clock.setText(TwelveHour.clock(new Date()));
+            if (homeGreeting && page.equals("home")) showGreeting();
             handler.postDelayed(this, 15000);
         }
     };
@@ -107,7 +108,7 @@ public final class MainActivity extends Activity {
         IntentFilter filter=new IntentFilter();filter.addAction(Intent.ACTION_PACKAGE_ADDED);filter.addAction(Intent.ACTION_PACKAGE_REMOVED);filter.addAction(Intent.ACTION_PACKAGE_CHANGED);filter.addDataScheme("package");
         registerReceiver(packages,filter);
         createShell();
-        applyWeatherLocation(getIntent());applyName(getIntent());
+        applyWeatherLocation(getIntent());
         discover();
     }
 
@@ -141,12 +142,10 @@ public final class MainActivity extends Activity {
         if(look!=null&&look.matches("day|night|auto")){daylightOverride=look;if(started)syncDaylight();}
         String demo=intent.getStringExtra("luma.demo");if(demo!=null){Promo.on=demo.equals("promo");if(Promo.on)Promo.start();board=null;homePage=0;showPage("home",true);}
         String inputs=intent.getStringExtra("luma.inputs");if(inputs!=null){InputsWidget.demo=inputs.equals("demo");showPage(page,true);}
-        applyWeatherLocation(intent);applyName(intent);
+        applyWeatherLocation(intent);
         if (intent.hasCategory(Intent.CATEGORY_HOME)){selectedPackage="com.google.android.youtube.tv";if(started)homePage=0;showPage("home", true);}
     }
     private void applyWeatherLocation(Intent intent){String weatherLocation=intent.getStringExtra("luma.weather.location");if(weatherLocation!=null){String[] fields=weatherLocation.split("\\|",-1);if(fields.length==3)setWeatherLocation(fields[0],fields[1],fields[2]);else resetInvalidWeatherLocation();}}
-    /** QA intent luma.name pins a greeting name. An empty value returns Home to the random family greeting. */
-    private void applyName(Intent intent){String name=intent.getStringExtra("luma.name");if(name!=null){prefs.edit().putString("name",name.trim()).apply();showPage(page,true);}}
     private void setWeatherLocation(String city,String lat,String lon){WeatherLocation location=WeatherLocation.parse(city,lat,lon);if(location==null){resetInvalidWeatherLocation();return;}prefs.edit().putString("weather_city",location.city).putString("weather_lat",Double.toString(location.lat)).putString("weather_lon",Double.toString(location.lon)).remove("weather_json").remove("weather_key").apply();showPage(page,true);}
     private void resetInvalidWeatherLocation(){Toast.makeText(this,"Weather location reset to Automatic.",Toast.LENGTH_SHORT).show();clearWeatherLocation();}
     private void clearWeatherLocation(){prefs.edit().remove("weather_city").remove("weather_lat").remove("weather_lon").remove("weather_json").remove("weather_key").apply();showPage(page,true);}
@@ -495,7 +494,10 @@ public final class MainActivity extends Activity {
         FrameLayout panel=new FrameLayout(this);panel.setBackground(shape(0xF51C1C1E,24));panel.setElevation(px(24));
         FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(px(440),px(232));lp.gravity=Gravity.CENTER;o.addView(panel,lp);
         panel.addView(text("Your name",22,Color.WHITE,"sans-serif-medium"),pos(392,30,24,24));
-        panel.addView(text("Home greets a random family member each day. Set a name to pin one instead.",13,0xB3FFFFFF,"sans-serif"),pos(392,20,24,60));
+        String hint=FamilyGreeting.usesDailyFamily(getString(R.string.greeting))
+            ?"Random family name daily. Set one to pin it."
+            :"Leave empty to use this build's greeting.";
+        panel.addView(text(hint,13,0xB3FFFFFF,"sans-serif"),pos(392,20,24,60));
         EditText field=new EditText(this);field.setSingleLine(true);field.setText(prefs.getString("name",""));field.setSelection(field.getText().length());
         field.setHint("Name");field.setHintTextColor(0x66FFFFFF);field.setTextColor(Color.WHITE);field.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,px(17));
         field.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(24)});field.setPadding(px(16),0,px(16),0);
@@ -865,8 +867,9 @@ public final class MainActivity extends Activity {
         caption(list,"Appearance",true);
         controls.add(option(list,"Wallpaper",()->WALLPAPERS[wallpaperStyle()],null,this::wallpaperPicker,
             ()->preview(THUMBS[wallpaperStyle()],WALLPAPERS[wallpaperStyle()],"Eight wallpapers, from silver silk to the Milky Way. Silver is light by day and dark after sunset.")));
-        controls.add(option(list,"Your name",()->{String n=prefs.getString("name","").trim();return n.isEmpty()?"Random":n;},null,this::nameEditor,
-            ()->preview(0,"Your name","Home greets you by name. It is saved only on this TV.")));
+        boolean dailyGreeting=FamilyGreeting.usesDailyFamily(getString(R.string.greeting));
+        controls.add(option(list,"Your name",()->{String n=prefs.getString("name","").trim();return n.isEmpty()?(dailyGreeting?"Random":"Add"):n;},null,this::nameEditor,
+            ()->preview(0,"Your name",dailyGreeting?"Home greets a random family member each day. Set a name to pin one on this TV.":"Home greets you by name. It is saved only on this TV.")));
         controls.add(option(list,"Clock",null,"clock",()->{},()->preview(0,"Clock","Shows the time in the top-right corner of every page.")));
         caption(list,"Motion and sound",false);
         controls.add(option(list,"Fluid motion",null,"motion",()->{},()->preview(0,"Fluid motion","Springy focus and depth. Turn off for a calmer, simpler screen.")));

@@ -30,6 +30,7 @@ public final class FamilyGreetingTest {
         for(String name:FamilyGreeting.NAMES)covered&=seen.getOrDefault(name,Collections.emptySet()).size()==FamilyGreeting.NAMES.length-1;
         expect(covered,"seeded new-day picks reach all five names, and every name but yesterday's after a known name");
 
+        expect(FamilyGreeting.usesDailyFamily("Hello")&&FamilyGreeting.usesDailyFamily(" ")&&FamilyGreeting.usesDailyFamily(null)&&!FamilyGreeting.usesDailyFamily("Hi there"),"daily family greeting applies only to the default Hello build");
         expect(FamilyGreeting.format("  Grandma ","Hello","Mary").equals("Hello, Grandma"),"a pinned name overrides the family member of the day");
         expect(FamilyGreeting.format("","Welcome home","Mary").equals("Welcome home"),"a custom build-time greeting overrides the family member of the day");
         expect(FamilyGreeting.format("   ","Hello","Baby A").equals("Hello, Baby A")&&FamilyGreeting.format(null," ","Alex").equals("Hello, Alex"),"the default Hello greets the family member of the day");
